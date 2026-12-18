@@ -4,8 +4,9 @@
 
 ## 特性
 
-- **46 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
-- **API Token 登录**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
+- **47 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
+- **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
 - **工具集过滤 / 只读 / Lockdown**：`CLOUDFLARE_TOOLSETS`、`CLOUDFLARE_EXCLUDE_TOOLS`、`CLOUDFLARE_READ_ONLY`、`CLOUDFLARE_LOCKDOWN`
 - **安全**：API host 锁定 `api.cloudflare.com`、不跟随带凭证重定向、输出脱敏、Secret 只列名字不回值
@@ -25,7 +26,9 @@
 }
 ```
 
-然后让 agent 调用 `cf_login_token` 传入 API Token（或在 env 里设 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
+然后让 agent 调用 `cf_login_oauth`：浏览器会打开 Cloudflare 授权页，点同意即完成登录（回调 `http://127.0.0.1:8787/callback`，需该端口空闲），无需创建任何 Token。access_token 过期自动用 refresh_token 续期。
+
+备选：`cf_login_token` 传入 API Token（或 env 设 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
 
 HTTP 模式：
 
@@ -37,7 +40,11 @@ CLOUDFLARE_MCP_HTTP_TOKEN=your-fixed-token node index.js
 
 未设 `CLOUDFLARE_MCP_HTTP_TOKEN` 时自动生成随机令牌并打印到 stderr。
 
-## 创建 API Token（权限说明）
+## OAuth 说明
+
+内置 public OAuth client（PKCE，无 secret），任何 Cloudflare 用户都可授权。可用环境变量覆盖：`CLOUDFLARE_OAUTH_CLIENT_ID`（自建 client）、`CLOUDFLARE_OAUTH_SCOPES`（空格分隔的 scope id 列表，整体覆盖默认 31 个 required scope + `offline_access`）。Scope id 为点分 kebab 格式（如 `zone.read`、`dns.write`）；默认映射按官方命名规律生成，若授权页报 scope 无效，以官方 List OAuth scopes 接口（`GET /client/v4/oauth/scopes`）返回的 id 为准，用 `CLOUDFLARE_OAUTH_SCOPES` 修正。`cf_logout` 会调 revoke 端点撤销 OAuth token。
+
+## 创建 API Token（备选方式，权限说明）
 
 Cloudflare Dashboard → 右上角头像 → My Profile → API Tokens → Create Token → Custom token。按需勾选（全套工具对应）：
 
@@ -60,9 +67,10 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 ### context
 | 工具 | 只读 | 说明 |
 |---|---|---|
-| `cf_status` | 是 | 查看登录状态：是否已配置 API Token、默认账号、可见账号列表、只读/Lockdown 模式 |
+| `cf_status` | 是 | 查看登录状态：登录方式、默认账号、可见账号、OAuth token 有效期、只读/Lockdown 模式 |
+| `cf_login_oauth` | 否 | OAuth 授权登录（推荐）：浏览器同意后自动拿 token、加密存本地、过期自动续期 |
 | `cf_login_token` | 否 | 用 Cloudflare API Token 登录：验证 token、记录可见账号，token AES-256-GCM 加密存本地（不落明文） |
-| `cf_logout` | 否 | 删除本地保存的 API Token（环境变量 CLOUDFLARE_API_TOKEN 不受影响） |
+| `cf_logout` | 否 | 删除本地凭证；OAuth 会先 revoke 撤销（环境变量不受影响） |
 
 ### core
 | 工具 | 只读 | 说明 |

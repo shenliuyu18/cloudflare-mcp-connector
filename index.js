@@ -2,7 +2,7 @@
 'use strict';
 /**
  * Cloudflare MCP 连接器（stdio + Streamable HTTP/SSE）
- * - API Token 登录，AES-256-GCM 加密保存；环境变量 CLOUDFLARE_API_TOKEN 优先
+ * - OAuth 授权登录（PKCE，推荐）/ API Token 登录，AES-256-GCM 加密保存；环境变量 CLOUDFLARE_API_TOKEN 优先
  * - DNS / Workers / Pages / KV / R2 语义工具 + cf_api 万能透传
  * - 工具集过滤、只读模式、Lockdown、工具四注解、结构化输出
  * - 传输：默认 stdio；CLOUDFLARE_MCP_TRANSPORT=http|both 或 CLOUDFLARE_MCP_HTTP_PORT 启用 HTTP
@@ -10,6 +10,7 @@
 const http=require('node:http');
 const crypto=require('node:crypto');
 const {loadAuth}=require('./lib/auth');
+const {ensureFreshAuth}=require('./lib/oauth');
 const {cfRequest}=require('./lib/api');
 const {UserError,toText}=require('./lib/util');
 const {isLockdown,isReadOnly,redact}=require('./lib/security');
@@ -26,8 +27,8 @@ function createContext(){
   const auth=loadAuth();
   const ctx={
     auth,toolCount:tools.length,
-    requireAuth(){ if(!auth||!auth.token) throw new UserError('尚未登录 Cloudflare。请先调用 cf_login_token 传入 API Token，或设置环境变量 CLOUDFLARE_API_TOKEN。'); },
-    async api(opts){ ctx.requireAuth(); return cfRequest({token:auth.token,...opts}); },
+    requireAuth(){ if(!ctx.auth||!ctx.auth.token) throw new UserError('尚未登录 Cloudflare。请先调用 cf_login_oauth 授权登录（推荐），或 cf_login_token 传入 API Token，或设置环境变量 CLOUDFLARE_API_TOKEN。'); },
+    async api(opts){ ctx.auth=await ensureFreshAuth(); ctx.requireAuth(); return cfRequest({token:ctx.auth.token,...opts}); },
     async rawApi(opts){ return cfRequest(opts); },
   };
   return ctx;
@@ -51,7 +52,7 @@ async function dispatch(msg){
           capabilities:{tools:{listChanged:false},logging:{}},
           serverInfo:{name:SERVER_NAME,version:SERVER_VERSION,title:'Cloudflare'},
           instructions:`Cloudflare 已接入（已加载 ${tools.length} 个工具${notes.length?`；${notes.join('，')}`:''}）。`+
-            '登录：cf_login_token 传入 API Token（加密存本地）或环境变量 CLOUDFLARE_API_TOKEN。'+
+            '登录：cf_login_oauth 浏览器授权（推荐，免配置）；备选 cf_login_token 传入 API Token 或环境变量 CLOUDFLARE_API_TOKEN。凭证加密存本地。'+
             '覆盖 DNS/Workers/Pages/KV/R2 与 Zone 设置；cf_api 可调用任意 API v4 路径。'+
             '删除类操作不可恢复，执行前请与用户确认目标。'});
       }

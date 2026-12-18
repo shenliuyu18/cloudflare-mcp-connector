@@ -7,7 +7,8 @@ Node.js 零第三方依赖、stdio + HTTP/SSE 双传输、JSON-RPC MCP 协议。
 ## 架构
 - `index.js`：传输层（stdio NDJSON / Content-Length、Streamable HTTP `/mcp`、Legacy SSE `/sse`+`/messages`、`/health`）与 JSON-RPC 分发。
 - `lib/config.js`：数据目录 `~/.codearts/mcp/cloudflare-connector`（可用 `CLOUDFLARE_CONNECTOR_DIR` 覆盖），config.json 读写（0600、O_EXCL 临时文件防符号链接）。
-- `lib/auth.js`：API Token 以 AES-256-GCM 加密存 auth.json；密钥由 scrypt(主机名|用户名|固定串, 随机盐) 派生，盐单独存 auth.salt（0600）。与 GitHub 连接器同一方案：防随手翻看，不防数据目录整体泄露（README 明示）。环境变量 `CLOUDFLARE_API_TOKEN` 优先于本地文件。
+- `lib/oauth.js`：OAuth 授权登录（Authorization Code + PKCE S256，public client 无 secret，内置 client_id 可用 `CLOUDFLARE_OAUTH_CLIENT_ID` 覆盖）。本地 127.0.0.1:8787 回调、state timingSafeEqual 校验、5 分钟超时；access_token 过期（提前 60 秒）用 refresh_token 自动刷新并回写加密 config；cf_logout 调 revoke 端点。Scope id 点分 kebab 格式，默认 31 required + offline_access，可用 `CLOUDFLARE_OAUTH_SCOPES` 覆盖（映射按官方命名规律，未经真实授权验证，README 已注明以 List OAuth scopes 接口为准）。
+- `lib/auth.js`：凭证（OAuth token / API Token）以 AES-256-GCM 加密存 auth.json；密钥由 scrypt(主机名|用户名|固定串, 随机盐) 派生，盐单独存 auth.salt（0600）。与 GitHub 连接器同一方案：防随手翻看，不防数据目录整体泄露（README 明示）。环境变量 `CLOUDFLARE_API_TOKEN` 优先于本地文件。
 - `lib/api.js`：CF API v4 客户端。host 锁定 `api.cloudflare.com`（`CLOUDFLARE_API_BASE` 仅供测试 mock，生产勿改）；路径参数统一 encodeURIComponent；响应信封 {success,errors,result,result_info} 解包，失败抛带 CF 错误码的 UserError；支持 JSON / 文本 / 二进制 / multipart（Worker 上传）/ 原始 body（KV、R2 对象）。
 - `lib/tools/`：按域拆分 core/zones/dns/workers/pages/kv/r2；`index.js` 注册表集中维护 toolset/readOnly/destructive/idempotent 元数据，decorate() 生成四注解；支持 `CLOUDFLARE_TOOLSETS`、`CLOUDFLARE_EXCLUDE_TOOLS`、`CLOUDFLARE_READ_ONLY` 过滤。
 - `lib/security.js`：参数校验（ID/名称/路径）、cf_api 路径白名单校验（必须以 / 开头、禁 `..`、禁绝对 URL、禁换行）、输出脱敏（递归抹掉 token/secret/password 字段值）。
@@ -21,8 +22,8 @@ Node.js 零第三方依赖、stdio + HTTP/SSE 双传输、JSON-RPC MCP 协议。
 5. cf_worker_secrets_list 只返回名字；任何工具输出不回显已存 token。
 6. 请求体/响应大小上限；批量 JSON-RPC 上限 50、并发 8。
 
-## 工具（46 个，cf_ 前缀）
-context: cf_status, cf_login_token, cf_logout
+## 工具（47 个，cf_ 前缀）
+context: cf_status, cf_login_oauth, cf_login_token, cf_logout
 accounts/zones: cf_list_accounts, cf_list_zones, cf_get_zone, cf_zone_settings_get, cf_zone_settings_update
 dns: cf_dns_list, cf_dns_create, cf_dns_update, cf_dns_delete
 workers: cf_workers_list, cf_worker_get_script, cf_worker_deploy, cf_worker_delete, cf_worker_routes_list, cf_worker_route_create, cf_worker_route_delete, cf_worker_domains_list, cf_worker_secrets_list, cf_worker_secret_put, cf_worker_secret_delete
