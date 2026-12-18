@@ -1,0 +1,42 @@
+'use strict';
+// 本地 mock Cloudflare API：记录请求，按路径返回信封响应
+const http=require('node:http');
+function startMock(){
+  const calls=[];
+  const server=http.createServer((req,res)=>{
+    let raw=''; req.on('data',c=>raw+=c); req.on('end',()=>{
+      const url=new URL(req.url,'http://localhost');
+      calls.push({method:req.method,path:url.pathname,query:Object.fromEntries(url.searchParams),
+        auth:req.headers.authorization||null,contentType:req.headers['content-type']||'',body:raw});
+      const send=(obj,status=200,ct='application/json')=>{ res.writeHead(status,{'Content-Type':ct}); res.end(typeof obj==='string'?obj:JSON.stringify(obj)); };
+      const env=(result,info)=>({success:true,errors:[],messages:[],result,...(info?{result_info:info}:{})});
+      const p=url.pathname;
+      if(p==='/client/v4/user/tokens/verify') return send(env({id:'tok1',status:'active'}));
+      if(p==='/client/v4/accounts'&&req.method==='GET') return send(env([{id:'acc123',name:'Test Account'}],{page:1,per_page:50,total_count:1}));
+      if(p==='/client/v4/zones'&&req.method==='GET') return send(env([{id:'zone123',name:'example.com',status:'active',account:{id:'acc123'}}],{page:1,total_count:1}));
+      if(p==='/client/v4/zones/zone123/settings/always_use_https'&&req.method==='PATCH') return send(env({id:'always_use_https',value:JSON.parse(raw).value}));
+      if(p==='/client/v4/zones/zone123/dns_records'&&req.method==='GET') return send(env([{id:'rec1',type:'A',name:'example.com',content:'1.2.3.4',proxied:true,ttl:1}]));
+      if(p==='/client/v4/zones/zone123/dns_records'&&req.method==='POST') return send(env({id:'rec2',...JSON.parse(raw)}));
+      if(p.startsWith('/client/v4/zones/zone123/dns_records/')&&req.method==='DELETE') return send(env({id:p.split('/').pop()}));
+      if(p==='/client/v4/accounts/acc123/workers/scripts'&&req.method==='GET') return send(env([{id:'my-worker',modified_on:'2026-01-01'}]));
+      if(p==='/client/v4/accounts/acc123/workers/scripts/my-worker'&&req.method==='PUT') return send(env({id:'my-worker',modified_on:'2026-01-02'}));
+      if(p==='/client/v4/accounts/acc123/workers/scripts/my-worker/secrets'&&req.method==='GET') return send(env([{name:'API_KEY',type:'secret_text'}]));
+      if(p==='/client/v4/accounts/acc123/pages/projects'&&req.method==='GET') return send(env([{id:'p1',name:'site',subdomain:'site.pages.dev',domains:['example.com']}]));
+      if(p==='/client/v4/accounts/acc123/pages/projects/site'&&req.method==='GET') return send(env({id:'p1',name:'site',subdomain:'site.pages.dev',
+        deployment_configs:{production:{compatibility_date:'2025-06-01',kv_namespaces:{KV:{namespace_id:'ns1'}},env_vars:{PLAIN:{type:'plain_text',value:'hello'},SECRET:{type:'secret_text',value:'should-not-leak'}}}}}));
+      if(p==='/client/v4/accounts/acc123/storage/kv/namespaces'&&req.method==='GET') return send(env([{id:'ns1',title:'my-kv'}]));
+      if(p==='/client/v4/accounts/acc123/storage/kv/namespaces/ns1/values/hello'&&req.method==='GET') return send('world',200,'text/plain');
+      if(p.startsWith('/client/v4/accounts/acc123/storage/kv/namespaces/ns1/values/')&&req.method==='PUT') return send(env(null));
+      if(p==='/client/v4/accounts/acc123/r2/buckets'&&req.method==='GET') return send(env({buckets:[{name:'my-bucket',creation_date:'2026-01-01'}]}));
+      if(p==='/client/v4/accounts/acc123/r2/buckets/my-bucket/objects'&&req.method==='GET') return send(env([{key:'a.txt',size:5,etag:'e1'}],{cursor:''}));
+      if(p==='/client/v4/accounts/acc123/r2/buckets/my-bucket/objects/a.txt'&&req.method==='GET') return send('hello',200,'text/plain');
+      if(p.startsWith('/client/v4/accounts/acc123/r2/buckets/my-bucket/objects/')&&req.method==='PUT') return send(env({key:'x',etag:'e2'}));
+      if(p==='/client/v4/fail') return send({success:false,errors:[{code:1000,message:'mock failure'}],messages:[],result:null},400);
+      return send(env({echo:p,method:req.method}));
+    });
+  });
+  return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>{
+    resolve({server,calls,base:`http://127.0.0.1:${server.address().port}/client/v4`});
+  }));
+}
+module.exports={startMock};
