@@ -1,0 +1,35 @@
+# Cloudflare MCP 连接器 — 设计说明
+
+## 目标
+给本地 coding agent 用的 Cloudflare MCP 连接器，形态与作者的 github-mcp-connector 一致：
+Node.js 零第三方依赖、stdio + HTTP/SSE 双传输、JSON-RPC MCP 协议。
+
+## 架构
+- `index.js`：传输层（stdio NDJSON / Content-Length、Streamable HTTP `/mcp`、Legacy SSE `/sse`+`/messages`、`/health`）与 JSON-RPC 分发。
+- `lib/config.js`：数据目录 `~/.codearts/mcp/cloudflare-connector`（可用 `CLOUDFLARE_CONNECTOR_DIR` 覆盖），config.json 读写（0600、O_EXCL 临时文件防符号链接）。
+- `lib/auth.js`：API Token 以 AES-256-GCM 加密存 auth.json；密钥由 scrypt(主机名|用户名|固定串, 随机盐) 派生，盐单独存 auth.salt（0600）。与 GitHub 连接器同一方案：防随手翻看，不防数据目录整体泄露（README 明示）。环境变量 `CLOUDFLARE_API_TOKEN` 优先于本地文件。
+- `lib/api.js`：CF API v4 客户端。host 锁定 `api.cloudflare.com`（`CLOUDFLARE_API_BASE` 仅供测试 mock，生产勿改）；路径参数统一 encodeURIComponent；响应信封 {success,errors,result,result_info} 解包，失败抛带 CF 错误码的 UserError；支持 JSON / 文本 / 二进制 / multipart（Worker 上传）/ 原始 body（KV、R2 对象）。
+- `lib/tools/`：按域拆分 core/zones/dns/workers/pages/kv/r2；`index.js` 注册表集中维护 toolset/readOnly/destructive/idempotent 元数据，decorate() 生成四注解；支持 `CLOUDFLARE_TOOLSETS`、`CLOUDFLARE_EXCLUDE_TOOLS`、`CLOUDFLARE_READ_ONLY` 过滤。
+- `lib/security.js`：参数校验（ID/名称/路径）、cf_api 路径白名单校验（必须以 / 开头、禁 `..`、禁绝对 URL、禁换行）、输出脱敏（递归抹掉 token/secret/password 字段值）。
+- Lockdown（`CLOUDFLARE_LOCKDOWN=1`）：只读模式——只暴露只读工具且调用层拦截写工具；cf_api 仅允许 GET。语义：把连接器锁成纯观察，防提示注入驱动写操作。
+
+## 安全标准（对齐 GitHub 连接器审计结论）
+1. HTTP 模式强制 Bearer token（未配置自动生成并打印到 stderr），timingSafeEqual 比较。
+2. 回环绑定时 Host 白名单（localhost/127.0.0.1/::1）防 DNS rebinding；Origin 仅回环，CORS 不全开。
+3. Token 只发往 api.cloudflare.com；cf_api 无法改 host；重定向不跟随带凭证请求（fetch redirect: manual，3xx 报错）。
+4. 工具注解四 hint 齐全且为布尔；删除/覆盖类标 destructiveHint。
+5. cf_worker_secrets_list 只返回名字；任何工具输出不回显已存 token。
+6. 请求体/响应大小上限；批量 JSON-RPC 上限 50、并发 8。
+
+## 工具（46 个，cf_ 前缀）
+context: cf_status, cf_login_token, cf_logout
+accounts/zones: cf_list_accounts, cf_list_zones, cf_get_zone, cf_zone_settings_get, cf_zone_settings_update
+dns: cf_dns_list, cf_dns_create, cf_dns_update, cf_dns_delete
+workers: cf_workers_list, cf_worker_get_script, cf_worker_deploy, cf_worker_delete, cf_worker_routes_list, cf_worker_route_create, cf_worker_route_delete, cf_worker_domains_list, cf_worker_secrets_list, cf_worker_secret_put, cf_worker_secret_delete
+pages: cf_pages_list, cf_pages_get, cf_pages_deployments_list, cf_pages_domains_list, cf_pages_domain_add, cf_pages_domain_delete, cf_pages_env_vars_get, cf_pages_env_vars_update
+kv: cf_kv_namespaces_list, cf_kv_namespace_create, cf_kv_namespace_delete, cf_kv_keys_list, cf_kv_get, cf_kv_put, cf_kv_delete
+r2: cf_r2_buckets_list, cf_r2_bucket_create, cf_r2_bucket_delete, cf_r2_objects_list, cf_r2_object_get, cf_r2_object_put, cf_r2_object_delete
+core: cf_api（逃生口）
+
+## 账号 ID 解析
+多数工具需要 account_id：参数显式传入 > config.default_account_id > 自动取 token 可见的第一个账号（缓存）。cf_login_token 验证 token 时顺带记录账号列表。

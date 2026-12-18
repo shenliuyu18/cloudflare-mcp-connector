@@ -1,0 +1,172 @@
+# Cloudflare MCP Connector
+
+给本地 coding agent 用的 Cloudflare MCP 连接器：DNS、Workers、Pages、KV、R2、Zone 设置全套语义工具 + 任意 API v4 透传。Node.js 零第三方依赖，stdio + HTTP/SSE 双传输。
+
+## 特性
+
+- **46 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **API Token 登录**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
+- **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
+- **工具集过滤 / 只读 / Lockdown**：`CLOUDFLARE_TOOLSETS`、`CLOUDFLARE_EXCLUDE_TOOLS`、`CLOUDFLARE_READ_ONLY`、`CLOUDFLARE_LOCKDOWN`
+- **安全**：API host 锁定 `api.cloudflare.com`、不跟随带凭证重定向、输出脱敏、Secret 只列名字不回值
+
+## 快速开始
+
+要求 Node.js >= 18。克隆/下载本仓库后，在 MCP 客户端配置里加：
+
+```json
+{
+  "mcpServers": {
+    "cloudflare": {
+      "command": "node",
+      "args": ["/path/to/cloudflare-mcp-connector/index.js"]
+    }
+  }
+}
+```
+
+然后让 agent 调用 `cf_login_token` 传入 API Token（或在 env 里设 `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`）。
+
+HTTP 模式：
+
+```bash
+CLOUDFLARE_MCP_TRANSPORT=http CLOUDFLARE_MCP_HTTP_PORT=8789 \
+CLOUDFLARE_MCP_HTTP_TOKEN=your-fixed-token node index.js
+# 客户端连 http://127.0.0.1:8789/mcp，请求带 Authorization: Bearer your-fixed-token
+```
+
+未设 `CLOUDFLARE_MCP_HTTP_TOKEN` 时自动生成随机令牌并打印到 stderr。
+
+## 创建 API Token（权限说明）
+
+Cloudflare Dashboard → 右上角头像 → My Profile → API Tokens → Create Token → Custom token。按需勾选（全套工具对应）：
+
+| 权限 | 级别 | 对应工具 |
+|---|---|---|
+| Zone → DNS | Edit | cf_dns_* |
+| Zone → Zone Settings | Edit | cf_zone_settings_* |
+| Zone → Zone | Read | cf_list_zones / cf_get_zone |
+| Zone → Workers Routes | Edit | cf_worker_route_* |
+| Account → Workers Scripts | Edit | cf_worker_*（含 secrets） |
+| Account → Workers KV Storage | Edit | cf_kv_* |
+| Account → Cloudflare Pages | Edit | cf_pages_* |
+| Account → Workers R2 Storage | Edit | cf_r2_* |
+| Account → Account Settings | Read | cf_list_accounts |
+
+Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名。只想只读观察时全部选 Read 并开 `CLOUDFLARE_READ_ONLY=1`。
+
+## 工具一览
+
+### context
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_status` | 是 | 查看登录状态：是否已配置 API Token、默认账号、可见账号列表、只读/Lockdown 模式 |
+| `cf_login_token` | 否 | 用 Cloudflare API Token 登录：验证 token、记录可见账号，token AES-256-GCM 加密存本地（不落明文） |
+| `cf_logout` | 否 | 删除本地保存的 API Token（环境变量 CLOUDFLARE_API_TOKEN 不受影响） |
+
+### core
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_api` | 否 | 通用逃生口：调用任意 Cloudflare API v4 路径（host 锁定 api.cloudflare.com） |
+
+### accounts
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_list_accounts` | 是 | 列出当前 token 可见的 Cloudflare 账号 |
+
+### zones
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_list_zones` | 是 | 列出 Zone（域名），可按 name/status/account_id 过滤 |
+| `cf_get_zone` | 是 | 查看单个 Zone 详情 |
+| `cf_zone_settings_get` | 是 | 读取 Zone 全部设置（SSL 模式、Always Use HTTPS、HSTS、最低 TLS 等） |
+| `cf_zone_settings_update` | 否 | 更新 Zone 设置 |
+
+### dns
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_dns_list` | 是 | 列出 Zone 的 DNS 记录，可按 type/name/content 过滤 |
+| `cf_dns_create` | 否 | 创建 DNS 记录 |
+| `cf_dns_update` | 否 | 更新 DNS 记录（PATCH，只传要改的字段；overwrite=true 时 PUT 全量替换） |
+| `cf_dns_delete` | 否 | 删除 DNS 记录 |
+
+### workers
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_workers_list` | 是 | 列出账号下全部 Worker 脚本 |
+| `cf_worker_get_script` | 是 | 读取 Worker 脚本源码（模块脚本返回 multipart 原文，可能较长会被截断） |
+| `cf_worker_deploy` | 否 | 部署/更新 Worker 脚本 |
+| `cf_worker_delete` | 否 | 删除 Worker 脚本（force=true 时连带删除其路由/域名绑定关系） |
+| `cf_worker_routes_list` | 是 | 列出 Zone 的 Workers Routes |
+| `cf_worker_route_create` | 否 | 为 Zone 创建 Workers Route（pattern 如 example.com/api/*，script 为 Worker 名） |
+| `cf_worker_route_delete` | 否 | 删除 Workers Route |
+| `cf_worker_domains_list` | 是 | 列出账号下 Worker 自定义域名绑定，可按 hostname/service 过滤 |
+| `cf_worker_secrets_list` | 是 | 列出 Worker 的 Secret 名字（只返回名字，永不返回值） |
+| `cf_worker_secret_put` | 否 | 设置/更新 Worker Secret（值只发往 Cloudflare，不回显、不落本地） |
+| `cf_worker_secret_delete` | 否 | 删除 Worker Secret |
+
+### pages
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_pages_list` | 是 | 列出账号下全部 Pages 项目 |
+| `cf_pages_get` | 是 | 查看 Pages 项目详情（含 deployment_configs 绑定名与环境变量名；变量值脱敏） |
+| `cf_pages_deployments_list` | 是 | 列出 Pages 项目的部署记录 |
+| `cf_pages_domains_list` | 是 | 列出 Pages 项目绑定的自定义域名 |
+| `cf_pages_domain_add` | 否 | 给 Pages 项目绑定自定义域名（DNS 记录需另行指向项目 subdomain） |
+| `cf_pages_domain_delete` | 否 | 解绑 Pages 项目的自定义域名 |
+| `cf_pages_env_vars_get` | 是 | 读取 Pages 项目环境变量（production 默认） |
+| `cf_pages_env_vars_update` | 否 | 更新 Pages 项目环境变量（合并写入：env_vars 为 {NAME:{type:"plain_text"|"secret_text",value:"..."}}，传 null 删除该变量） |
+
+### kv
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_kv_namespaces_list` | 是 | 列出 KV 命名空间 |
+| `cf_kv_namespace_create` | 否 | 创建 KV 命名空间 |
+| `cf_kv_namespace_delete` | 否 | 删除 KV 命名空间（其中全部键值一并删除，不可恢复） |
+| `cf_kv_keys_list` | 是 | 列出 KV 命名空间中的键（可 prefix 过滤，cursor 分页） |
+| `cf_kv_get` | 是 | 读取 KV 键值（文本返回；二进制内容会乱码，大文件请用 cf_api 自行处理） |
+| `cf_kv_put` | 否 | 写入 KV 键值 |
+| `cf_kv_delete` | 否 | 删除 KV 键 |
+
+### r2
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_r2_buckets_list` | 是 | 列出 R2 存储桶 |
+| `cf_r2_bucket_create` | 否 | 创建 R2 存储桶（location_hint 如 APAC/ENAM/WEUR，可选） |
+| `cf_r2_bucket_delete` | 否 | 删除 R2 存储桶（须为空桶） |
+| `cf_r2_objects_list` | 是 | 列出 R2 桶内对象（prefix/delimiter/cursor 分页，per_page 默认 100） |
+| `cf_r2_object_get` | 是 | 读取 R2 对象（文本返回；二进制以 base64 返回并标 encoding） |
+| `cf_r2_object_put` | 否 | 写入 R2 对象 |
+| `cf_r2_object_delete` | 否 | 删除 R2 对象 |
+
+## 配置参考
+
+| 环境变量 | 说明 |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | API Token（优先于本地加密存储） |
+| `CLOUDFLARE_ACCOUNT_ID` | 默认账号 ID |
+| `CLOUDFLARE_CONNECTOR_DIR` | 数据目录（默认 `~/.codearts/mcp/cloudflare-connector`） |
+| `CLOUDFLARE_TOOLSETS` | 只启用这些工具集（context/accounts/zones/dns/workers/pages/kv/r2/core） |
+| `CLOUDFLARE_EXCLUDE_TOOLS` | 排除指定工具名 |
+| `CLOUDFLARE_READ_ONLY` | 只读模式：只暴露只读工具 |
+| `CLOUDFLARE_LOCKDOWN` | Lockdown：同只读，且 cf_api 仅 GET（cf_api 本身不暴露） |
+| `CLOUDFLARE_MCP_TRANSPORT` | `stdio`（默认）/ `http` / `both` |
+| `CLOUDFLARE_MCP_HTTP_HOST` / `_PORT` / `_TOKEN` | HTTP 绑定与访问令牌（默认 127.0.0.1:8789） |
+
+## 安全说明
+
+- Token 以 AES-256-GCM 加密存 `auth.json`（0600），密钥由 scrypt(主机名|用户名, 随机盐) 派生。**这是防随手翻看，不是防数据目录整体泄露**——拿到整个数据目录的人能解密。要更强保护请用环境变量注入并配合系统钥匙串，或给 Token 设最小权限 + IP 白名单 + 有效期。
+- Token 只发往 `api.cloudflare.com`；`cf_api` 路径做白名单校验（禁绝对 URL/`..`/协议），无法把凭证带去别的 host；重定向拒绝跟随。
+- HTTP 模式强制 Bearer token（timingSafeEqual），回环绑定时校验 Host 防 DNS rebinding，Origin 仅回环，CORS 不全开。
+- `cf_worker_secrets_list` 只返回名字；Pages secret 环境变量不回显；所有工具输出递归脱敏 token/secret/password 字段。
+- 删除类工具标 `destructiveHint`；agent 应在执行前与用户确认目标。`cf_worker_deploy` 覆盖现有脚本，未传 bindings 时按空绑定部署，可能清掉原绑定——改现有 Worker 前先确认绑定（`keep_bindings` 可保留指定类型）。
+
+## 开发与测试
+
+```bash
+npm test   # mock Cloudflare API，不打真实接口：e2e / http / security / lockdown
+```
+
+## License
+
+MIT
