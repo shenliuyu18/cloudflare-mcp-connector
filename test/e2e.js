@@ -21,7 +21,7 @@ const {startMock}=require('./mock');
   const init=await rpc('initialize',{protocolVersion:'2025-06-18'});
   assert.strictEqual(init.result.serverInfo.name,'cloudflare-mcp-connector');
   const list=await rpc('tools/list');
-  assert.strictEqual(list.result.tools.length,46,'工具总数应为 46');
+  assert.strictEqual(list.result.tools.length,47,'工具总数应为 47');
   for(const t of list.result.tools){
     for(const h of ['readOnlyHint','destructiveHint','idempotentHint','openWorldHint'])
       assert.strictEqual(typeof t.annotations[h],'boolean',`${t.name} 缺 ${h}`);
@@ -72,5 +72,5 @@ const {startMock}=require('./mock');
   r=await call('cf_logout'); assert.strictEqual(JSON.parse(text(r)).status,'logged_out');
   assert(!fs.existsSync(path.join(dataDir,'auth.json')));
   child.kill(); mock.server.close();
-  console.log('e2e ok: 46 tools, login/encrypt, dns/workers/pages/kv/r2, cf_api');
+  console.log('e2e ok: 47 tools, login/encrypt, dns/workers/pages/kv/r2, cf_api');
 })().catch(e=>{ console.error(e); process.exit(1); });
