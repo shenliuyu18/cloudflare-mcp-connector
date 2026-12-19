@@ -21,7 +21,7 @@ const {startMock}=require('./mock');
   const init=await rpc('initialize',{protocolVersion:'2025-06-18'});
   assert.strictEqual(init.result.serverInfo.name,'cloudflare-mcp-connector');
   const list=await rpc('tools/list');
-  assert.strictEqual(list.result.tools.length,88,'工具总数应为 88');
+  assert.strictEqual(list.result.tools.length,102,'工具总数应为 102');
   for(const t of list.result.tools){
     for(const h of ['readOnlyHint','destructiveHint','idempotentHint','openWorldHint'])
       assert.strictEqual(typeof t.annotations[h],'boolean',`${t.name} 缺 ${h}`);
@@ -107,6 +107,21 @@ const {startMock}=require('./mock');
   r=await call('cf_worker_schedules_get',{script_name:'my-worker'}); assert(text(r).includes('cron'));
   r=await call('cf_worker_schedules_update',{script_name:'my-worker',schedules:[{cron:'0 * * * *'}]}); assert(text(r).includes('cron'));
   r=await call('cf_graphql',{query:'{viewer{email}}'}); assert(text(r).includes('viewer'));
+  // 第四批：Zone lifecycle / Account admin / DNS export / Rulesets entry / Workers
+  r=await call('cf_zone_create',{name:'newzone.com',jump_start:false}); assert(text(r).includes('zone999'));
+  r=await call('cf_zone_delete',{zone_id:'zone999'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_dns_record_get',{zone_id:'zone123',record_id:'rec1'}); assert(text(r).includes('1.2.3.4'));
+  r=await call('cf_dns_export',{zone_id:'zone123'}); assert(text(r).includes('IN A'));
+  r=await call('cf_waf_entrypoint_get',{zone_id:'zone123'}); assert(text(r).includes('waf1'));
+  r=await call('cf_cache_ruleset_get',{zone_id:'zone123'}); assert(text(r).includes('cache1'));
+  r=await call('cf_worker_subdomain_update',{subdomain:'newsub'}); assert(text(r).includes('newsub'));
+  r=await call('cf_durable_objects_list'); assert(text(r).includes('do1'));
+  r=await call('cf_account_members_list'); assert(text(r).includes('m1'));
+  r=await call('cf_account_roles_list'); assert(text(r).includes('role1'));
+  r=await call('cf_account_subscription_get'); assert(text(r).includes('sub1'));
+  r=await call('cf_account_audit_logs_list'); assert(!r.isError);
+  r=await call('cf_user_tokens_list'); assert(text(r).includes('tok1'));
+  r=await call('cf_user_token_verify'); assert(text(r).includes('active'));
   // cf_api 逃生口 + 错误信封
   r=await call('cf_api',{path:'/zones'}); assert(text(r).includes('example.com'));
   r=await call('cf_api',{path:'/fail'}); assert.strictEqual(r.isError,true); assert(text(r).includes('1000'));
@@ -116,5 +131,5 @@ const {startMock}=require('./mock');
   r=await call('cf_logout'); assert.strictEqual(JSON.parse(text(r)).status,'logged_out');
   assert(!fs.existsSync(path.join(dataDir,'auth.json')));
   child.kill(); mock.server.close();
-  console.log('e2e ok: 88 tools across dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/graphql');
+  console.log('e2e ok: 102 tools across dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/accountadmin/graphql');
 })().catch(e=>{ console.error(e); process.exit(1); });

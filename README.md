@@ -4,7 +4,7 @@
 
 ## 特性
 
-- **54 个工具**- **88 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **54 个工具**- **102 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
 - **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
 - **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
@@ -231,6 +231,24 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_worker_subdomain_get` | 是 | 查看 Workers 子域 |
 | `cf_worker_schedules_get` | 是 | 查看 Worker Cron 触发器 |
 | `cf_worker_schedules_update` | 否 | 更新 Worker Cron 触发器 |
+
+### 运维管理（第四批）
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_zone_create` | 否 | 创建 Zone（添加域名） |
+| `cf_zone_delete` | 否 | 删除 Zone |
+| `cf_dns_record_get` | 是 | 查看单条 DNS 记录 |
+| `cf_dns_export` | 是 | 导出 BIND 区域文件 |
+| `cf_waf_entrypoint_get` | 是 | 读取 WAF 自定义规则入口规则集 |
+| `cf_cache_ruleset_get` | 是 | 读取 Cache Rules 入口规则集 |
+| `cf_worker_subdomain_update` | 否 | 设置 Workers 子域 |
+| `cf_durable_objects_list` | 是 | 列出 Durable Objects 命名空间 |
+| `cf_account_members_list` | 是 | 列出账号成员 |
+| `cf_account_roles_list` | 是 | 列出账号角色 |
+| `cf_account_subscription_get` | 是 | 查看账号订阅 |
+| `cf_account_audit_logs_list` | 是 | 列出审计日志 |
+| `cf_user_tokens_list` | 是 | 列出用户 API Token |
+| `cf_user_token_verify` | 是 | 验证当前 Token |
 
 ## 配置参考
 
