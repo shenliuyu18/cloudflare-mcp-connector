@@ -4,7 +4,7 @@
 
 ## 特性
 
-- **102 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **103 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
 - **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
 - **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
@@ -61,6 +61,17 @@ Cloudflare Dashboard → 右上角头像 → My Profile → API Tokens → Creat
 | Account → Cloudflare Pages | Edit | cf_pages_* |
 | Account → Workers R2 Storage | Edit | cf_r2_* |
 | Account → Account Settings | Read | cf_list_accounts |
+| Account → D1 | Edit | cf_d1_* |
+| Account → Queues | Edit | cf_queue* |
+| Account → Cloudflare Tunnel | Edit | cf_tunnel* |
+| Account → Load Balancing | Edit | cf_load_balancer*, cf_pools_list |
+| Zone → SSL/TLS | Edit | cf_ssl_certificate_packs_list |
+| Zone → Email Routing | Edit | cf_email_routing_* |
+| Account → Turnstile | Edit | cf_turnstile_* |
+| Zone → Cache Purge | Purge | cf_zone_purge_cache |
+| Zone → Page Rules | Edit | cf_page_rule* |
+| Zone → WAF / Rulesets | Edit | cf_ruleset*, cf_waf_entrypoint_get, cf_cache_ruleset_get |
+| Account → Account Settings / Analytics | Read | cf_account_*, cf_user_*, cf_graphql |
 
 Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名。只想只读观察时全部选 Read 并开 `CLOUDFLARE_READ_ONLY=1`。
 
@@ -133,6 +144,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_pages_project_delete` | 否 | 删除 Pages 项目（连同部署与域名，不可恢复） |
 | `cf_pages_deployment_retry` | 否 | 重试一次 Pages 部署 |
 | `cf_pages_deployment_delete` | 否 | 删除一次 Pages 部署 |
+| `cf_pages_deploy` | 否 | 直接上传静态资源部署（Direct Upload，files {路径:内容}） |
 
 ### kv
 | 工具 | 只读 | 说明 |

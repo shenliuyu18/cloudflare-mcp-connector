@@ -87,6 +87,7 @@ function startMock(){
       if(p==='/client/v4/accounts/acc123/audit_logs'&&req.method==='GET') return send(env([],{page:1}));
       if(p==='/client/v4/user/tokens'&&req.method==='POST') return send(env({id:'tok9',name:'new',status:'active',value:'new-token-secret-value'}));
       if(p==='/client/v4/user/tokens'&&req.method==='GET') return send(env([{id:'tok1',name:'t',status:'active'}],{page:1}));
+      if(p==='/client/v4/accounts/acc123/pages/projects/site/deployments'&&req.method==='POST') return send(env({id:'dep3',short_id:'dep3',environment:'production',url:'https://dep3.site.pages.dev',created_on:'2026-01-03'}));
       return send(env({echo:p,method:req.method}));
     });
   });
