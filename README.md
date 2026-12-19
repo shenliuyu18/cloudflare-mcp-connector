@@ -4,7 +4,7 @@
 
 ## 特性
 
-- **47 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **54 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
 - **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
 - **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
@@ -89,6 +89,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_get_zone` | 是 | 查看单个 Zone 详情 |
 | `cf_zone_settings_get` | 是 | 读取 Zone 全部设置（SSL 模式、Always Use HTTPS、HSTS、最低 TLS 等） |
 | `cf_zone_settings_update` | 否 | 更新 Zone 设置 |
+| `cf_zone_purge_cache` | 否 | 清除 Zone 缓存（purge_everything，或按 files/tags/hosts/prefixes 定向） |
 
 ### dns
 | 工具 | 只读 | 说明 |
@@ -97,6 +98,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_dns_create` | 否 | 创建 DNS 记录 |
 | `cf_dns_update` | 否 | 更新 DNS 记录（PATCH，只传要改的字段；overwrite=true 时 PUT 全量替换） |
 | `cf_dns_delete` | 否 | 删除 DNS 记录 |
+| `cf_dns_batch` | 否 | 批量变更 DNS 记录（一次请求组合 deletes/patches/posts/puts） |
 
 ### workers
 | 工具 | 只读 | 说明 |
@@ -124,6 +126,10 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_pages_domain_delete` | 否 | 解绑 Pages 项目的自定义域名 |
 | `cf_pages_env_vars_get` | 是 | 读取 Pages 项目环境变量（production 默认） |
 | `cf_pages_env_vars_update` | 否 | 更新 Pages 项目环境变量（合并写入：env_vars 为 {NAME:{type:"plain_text"|"secret_text",value:"..."}}，传 null 删除该变量） |
+| `cf_pages_project_create` | 否 | 创建 Pages 项目 |
+| `cf_pages_project_delete` | 否 | 删除 Pages 项目（连同部署与域名，不可恢复） |
+| `cf_pages_deployment_retry` | 否 | 重试一次 Pages 部署 |
+| `cf_pages_deployment_delete` | 否 | 删除一次 Pages 部署 |
 
 ### kv
 | 工具 | 只读 | 说明 |
@@ -146,6 +152,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_r2_object_get` | 是 | 读取 R2 对象（文本返回；二进制以 base64 返回并标 encoding） |
 | `cf_r2_object_put` | 否 | 写入 R2 对象 |
 | `cf_r2_object_delete` | 否 | 删除 R2 对象 |
+| `cf_r2_objects_delete` | 否 | 批量删除 R2 对象（一次最多 1000 个 key） |
 
 ## 配置参考
 

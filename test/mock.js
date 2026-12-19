@@ -32,6 +32,13 @@ function startMock(){
       if(p==='/client/v4/accounts/acc123/r2/buckets/my-bucket/objects/a.txt'&&req.method==='GET') return send('hello',200,'text/plain');
       if(p.startsWith('/client/v4/accounts/acc123/r2/buckets/my-bucket/objects/')&&req.method==='PUT') return send(env({key:'x',etag:'e2'}));
       if(p==='/client/v4/fail') return send({success:false,errors:[{code:1000,message:'mock failure'}],messages:[],result:null},400);
+      if(p==='/client/v4/zones/zone123/purge_cache'&&req.method==='POST') return send(env({id:'purge1',...JSON.parse(raw)}));
+      if(p==='/client/v4/zones/zone123/dns_records/batch'&&req.method==='POST') return send(env({deletes:[],posts:[{id:'rec9'}],patches:[],puts:[]}));
+      if(p==='/client/v4/accounts/acc123/r2/buckets/my-bucket/objects'&&req.method==='DELETE') return send(env([{key:'a.txt'},{key:'b.txt'}]));
+      if(p==='/client/v4/accounts/acc123/pages/projects'&&req.method==='POST') return send(env({id:'p2',name:'newsite',subdomain:'newsite.pages.dev'}));
+      if(p==='/client/v4/accounts/acc123/pages/projects/site'&&req.method==='DELETE') return send(env({id:'p1'}));
+      if(p==='/client/v4/accounts/acc123/pages/projects/site/deployments/dep1/retries'&&req.method==='POST') return send(env({id:'dep2',short_id:'dep2',environment:'production',url:'https://newsite.pages.dev',created_on:'2026-01-02'}));
+      if(p==='/client/v4/accounts/acc123/pages/projects/site/deployments/dep2'&&req.method==='DELETE') return send(env({id:'dep2'}));
       return send(env({echo:p,method:req.method}));
     });
   });
