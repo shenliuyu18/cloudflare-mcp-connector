@@ -58,6 +58,13 @@ const mock=http.createServer((req,res)=>{
   assert.strictEqual(url.searchParams.get('code_challenge_method'),'S256');
   assert(url.searchParams.get('scope').includes('offline_access'));
   assert(url.searchParams.get('scope').includes('dns.write'));
+  const scopeList=url.searchParams.get('scope').split(' ');
+  assert.strictEqual(scopeList.length,54,'默认 scope 应为 53 required + offline_access');
+  assert.strictEqual(new Set(scopeList).size,54,'scope 不得重复');
+  for(const s of ['cache.purge','d1.write','argotunnel.write','challenge-widgets.write','account-settings.read'])
+    assert(scopeList.includes(s),`默认 scope 应含 ${s}`);
+  for(const s of ['cache-rules.read','billing.read','api-tokens.read'])
+    assert(!scopeList.includes(s),`未注册 scope 不得加入默认列表：${s}`);
 
   // 完整回调换 token（模拟浏览器跳转回 127.0.0.1:8787）
   const tokens=await oauth.startOAuthFlow({timeoutMs:10000,openBrowser:authUrl=>{

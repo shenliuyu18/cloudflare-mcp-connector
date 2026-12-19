@@ -29,6 +29,15 @@ async function run(extraEnv){
   assert(!s.names.includes('cf_login_token'),'Lockdown 不应暴露登录工具');
   assert(!s.names.includes('cf_api'),'Lockdown 不应暴露 cf_api（非只读）');
   let r=await s.call('cf_list_zones'); assert.strictEqual(r.isError,false);
+  // 全量断言：Lockdown 暴露集 == 只读集 - lockdownExclude 集
+  const expected=require('../lib/tools').all
+    .filter(t=>t.readOnly&&!t.lockdownExclude).map(t=>t.name).sort();
+  assert.deepStrictEqual([...s.names].sort(),expected,'Lockdown 暴露集应为只读集减排除标记');
+  assert(!s.names.includes('cf_turnstile_widget_get'),'Lockdown 不应暴露返回 secret 的 turnstile get');
+  assert(!s.names.includes('cf_graphql'),'Lockdown 下 cf_graphql 不可用（非只读）');
+  r=await s.call('cf_turnstile_widget_get',{sitekey:'sk1'});
+  assert.strictEqual(r.isError,true,'Lockdown 调用层应拦截 turnstile get');
+  assert(!JSON.stringify(r).includes('sec1'),'Lockdown 不得泄漏 turnstile secret');
   s.close();
   // 工具集过滤
   s=await run({CLOUDFLARE_TOOLSETS:'dns,zones'});
@@ -40,5 +49,5 @@ async function run(extraEnv){
   assert(!s.names.includes('cf_api')&&!s.names.includes('cf_dns_delete'));
   assert.strictEqual(s.names.length,100);
   s.close();
-  console.log('lockdown ok: read-only exposure, toolsets, exclude');
+  console.log('lockdown ok: full read-only set minus lockdownExclude, secret tool blocked, toolsets, exclude');
 })().catch(e=>{ console.error(e); process.exit(1); });

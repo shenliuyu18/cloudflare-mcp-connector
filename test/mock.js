@@ -85,6 +85,7 @@ function startMock(){
       if(p==='/client/v4/accounts/acc123/roles'&&req.method==='GET') return send(env([{id:'role1',name:'Admin'}]));
       if(p==='/client/v4/accounts/acc123/subscriptions'&&req.method==='GET') return send(env({id:'sub1',rate_plan:{id:'free'}}));
       if(p==='/client/v4/accounts/acc123/audit_logs'&&req.method==='GET') return send(env([],{page:1}));
+      if(p==='/client/v4/user/tokens'&&req.method==='POST') return send(env({id:'tok9',name:'new',status:'active',value:'new-token-secret-value'}));
       if(p==='/client/v4/user/tokens'&&req.method==='GET') return send(env([{id:'tok1',name:'t',status:'active'}],{page:1}));
       return send(env({echo:p,method:req.method}));
     });

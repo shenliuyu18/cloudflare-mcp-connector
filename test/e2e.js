@@ -27,6 +27,11 @@ const {startMock}=require('./mock');
       assert.strictEqual(typeof t.annotations[h],'boolean',`${t.name} 缺 ${h}`);
     if(t.annotations.readOnlyHint) assert.strictEqual(t.annotations.idempotentHint,true);
   }
+  const ann=Object.fromEntries(list.result.tools.map(t=>[t.name,t.annotations]));
+  for(const n of ['cf_ruleset_update','cf_worker_subdomain_update','cf_worker_schedules_update'])
+    assert.strictEqual(ann[n].destructiveHint,true,`${n} 应标 destructive`);
+  assert.strictEqual(ann.cf_pages_deployment_retry.idempotentHint,false,'retry 每次生成新部署，不幂等');
+  assert.strictEqual(ann.cf_graphql.readOnlyHint,false,'cf_graphql 保守标非只读');
   // 未登录状态
   let r=await call('cf_status'); assert.strictEqual(JSON.parse(text(r)).logged_in,false);
   r=await call('cf_list_zones'); assert.strictEqual(r.isError,true,'未登录应报错');
@@ -88,6 +93,7 @@ const {startMock}=require('./mock');
   r=await call('cf_queue_delete',{queue_id:'q2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   r=await call('cf_tunnels_list'); assert(text(r).includes('mytunnel'));
   r=await call('cf_tunnel_create',{name:'newtunnel'}); assert(text(r).includes('newtunnel'));
+  assert.strictEqual(JSON.parse(text(r)).token,'tok','tunnel token 应放行（revealSecret 白名单）');
   r=await call('cf_tunnel_delete',{tunnel_id:'t2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   // 第三批：LoadBalancer / SSL / EmailRouting / Turnstile / WorkersCron / GraphQL
   r=await call('cf_pools_list'); assert(text(r).includes('my-pool'));
@@ -101,7 +107,9 @@ const {startMock}=require('./mock');
   r=await call('cf_email_routing_rule_delete',{zone_id:'zone123',rule_id:'er2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   r=await call('cf_turnstile_widgets_list'); assert(text(r).includes('w1'));
   r=await call('cf_turnstile_widget_get',{sitekey:'sk1'}); assert(text(r).includes('sk1'));
+  assert.strictEqual(JSON.parse(text(r)).secret,'sec1','turnstile secret 应放行（revealSecret 白名单）');
   r=await call('cf_turnstile_widget_create',{name:'w2',domains:['example.com']}); assert(text(r).includes('sk2'));
+  assert.strictEqual(JSON.parse(text(r)).secret,'sec2','turnstile create secret 应放行');
   r=await call('cf_turnstile_widget_delete',{sitekey:'sk2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   r=await call('cf_worker_subdomain_get'); assert(text(r).includes('mysub'));
   r=await call('cf_worker_schedules_get',{script_name:'my-worker'}); assert(text(r).includes('cron'));
@@ -124,6 +132,9 @@ const {startMock}=require('./mock');
   r=await call('cf_user_token_verify'); assert(text(r).includes('active'));
   // cf_api 逃生口 + 错误信封
   r=await call('cf_api',{path:'/zones'}); assert(text(r).includes('example.com'));
+  r=await call('cf_api',{method:'POST',path:'/user/tokens',body:{name:'new'}});
+  assert(!text(r).includes('new-token-secret-value'),'cf_api tokens 路径的 value 明文必须脱敏');
+  assert(text(r).includes('***redacted***'));
   r=await call('cf_api',{path:'/fail'}); assert.strictEqual(r.isError,true); assert(text(r).includes('1000'));
   // 所有请求带 Bearer 且只打 mock host
   assert(mock.calls.every(c=>c.auth==='Bearer mock-token-123'),'请求应带 Bearer token');

@@ -19,6 +19,14 @@ assert.strictEqual(red.token,'***redacted***');
 assert.strictEqual(red.nested.secret,'***redacted***');
 assert.strictEqual(red.nested.name,'keep');
 assert.strictEqual(red.list[0].password,'***redacted***');
+// revealSecret 仅顶层放行，嵌套同名字段仍脱敏；其他 secret 字段不受白名单影响
+const rev=redact({token:'tok',secret:'sec',nested:{token:'inner'}},{revealSecret:['token']});
+assert.strictEqual(rev.token,'tok');
+assert.strictEqual(rev.secret,'***redacted***');
+assert.strictEqual(rev.nested.token,'***redacted***');
+// value 默认不抹（KV/DNS/设置值），redactValue 开启时才抹（cf_api tokens 路径）
+assert.strictEqual(redact({value:'world'}).value,'world');
+assert.strictEqual(redact({result:{value:'new-token'}},{redactValue:true}).result.value,'***redacted***');
 // 加密往返且密文不含明文
 const blob=encryptRecord({token:'super-secret-token'});
 assert(!JSON.stringify(blob).includes('super-secret-token'));
