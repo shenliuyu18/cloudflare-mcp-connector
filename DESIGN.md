@@ -22,7 +22,7 @@ Node.js 零第三方依赖、stdio + HTTP/SSE 双传输、JSON-RPC MCP 协议。
 5. cf_worker_secrets_list 只返回名字；任何工具输出不回显已存 token。
 6. 请求体/响应大小上限；批量 JSON-RPC 上限 50、并发 8。
 
-## 工具（54 个，cf_ 前缀）
+## 工具（54 个，cf_ 前缀）## 工具（71 个，cf_ 前缀）
 context: cf_status, cf_login_oauth, cf_login_token, cf_logout
 accounts/zones: cf_list_accounts, cf_list_zones, cf_get_zone, cf_zone_settings_get, cf_zone_settings_update, cf_zone_purge_cache
 dns: cf_dns_list, cf_dns_create, cf_dns_update, cf_dns_delete, cf_dns_batch
@@ -30,6 +30,11 @@ workers: cf_workers_list, cf_worker_get_script, cf_worker_deploy, cf_worker_dele
 pages: cf_pages_list, cf_pages_get, cf_pages_deployments_list, cf_pages_domains_list, cf_pages_domain_add, cf_pages_domain_delete, cf_pages_env_vars_get, cf_pages_env_vars_update, cf_pages_project_create, cf_pages_project_delete, cf_pages_deployment_retry, cf_pages_deployment_delete
 kv: cf_kv_namespaces_list, cf_kv_namespace_create, cf_kv_namespace_delete, cf_kv_keys_list, cf_kv_get, cf_kv_put, cf_kv_delete
 r2: cf_r2_buckets_list, cf_r2_bucket_create, cf_r2_bucket_delete, cf_r2_objects_list, cf_r2_object_get, cf_r2_object_put, cf_r2_object_delete, cf_r2_objects_delete
+d1: cf_d1_databases_list, cf_d1_database_get, cf_d1_database_create, cf_d1_database_delete, cf_d1_query
+pagerules: cf_page_rules_list, cf_page_rule_create, cf_page_rule_delete
+rulesets: cf_rulesets_list, cf_ruleset_get, cf_ruleset_update
+queues: cf_queues_list, cf_queue_create, cf_queue_delete
+tunnels: cf_tunnels_list, cf_tunnel_create, cf_tunnel_delete
 core: cf_api（逃生口）
 
 ## 账号 ID 解析

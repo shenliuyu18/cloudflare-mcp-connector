@@ -21,7 +21,7 @@ const {startMock}=require('./mock');
   const init=await rpc('initialize',{protocolVersion:'2025-06-18'});
   assert.strictEqual(init.result.serverInfo.name,'cloudflare-mcp-connector');
   const list=await rpc('tools/list');
-  assert.strictEqual(list.result.tools.length,54,'工具总数应为 54');
+  assert.strictEqual(list.result.tools.length,71,'工具总数应为 71');
   for(const t of list.result.tools){
     for(const h of ['readOnlyHint','destructiveHint','idempotentHint','openWorldHint'])
       assert.strictEqual(typeof t.annotations[h],'boolean',`${t.name} 缺 ${h}`);
@@ -71,6 +71,24 @@ const {startMock}=require('./mock');
   r=await call('cf_pages_project_delete',{project_name:'site'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   r=await call('cf_pages_deployment_retry',{project_name:'site',deployment_id:'dep1'}); assert(text(r).includes('dep2'));
   r=await call('cf_pages_deployment_delete',{project_name:'site',deployment_id:'dep2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  // 第二批补齐：D1 / PageRules / Rulesets / Queues / Tunnels
+  r=await call('cf_d1_databases_list'); assert(text(r).includes('mydb'));
+  r=await call('cf_d1_database_get',{database_id:'db1'}); assert(text(r).includes('db1'));
+  r=await call('cf_d1_database_create',{name:'newdb'}); assert(text(r).includes('newdb'));
+  r=await call('cf_d1_query',{database_id:'db1',sql:'select 1'}); assert(text(r).includes('results'));
+  r=await call('cf_d1_database_delete',{database_id:'db2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_page_rules_list',{zone_id:'zone123'}); assert(text(r).includes('pr1'));
+  r=await call('cf_page_rule_create',{zone_id:'zone123',targets:[{target:'url',constraint:{operator:'matches',value:'example.com/*'}}],actions:[{id:'always_use_https'}]}); assert(text(r).includes('pr2'));
+  r=await call('cf_page_rule_delete',{zone_id:'zone123',rule_id:'pr2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_rulesets_list',{zone_id:'zone123'}); assert(text(r).includes('rs1'));
+  r=await call('cf_ruleset_get',{zone_id:'zone123',ruleset_id:'rs1'}); assert(text(r).includes('r1'));
+  r=await call('cf_ruleset_update',{zone_id:'zone123',ruleset_id:'rs1',rules:[{id:'r2'}]}); assert(text(r).includes('r2'));
+  r=await call('cf_queues_list'); assert(text(r).includes('myq'));
+  r=await call('cf_queue_create',{queue_name:'newq'}); assert(text(r).includes('newq'));
+  r=await call('cf_queue_delete',{queue_id:'q2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_tunnels_list'); assert(text(r).includes('mytunnel'));
+  r=await call('cf_tunnel_create',{name:'newtunnel'}); assert(text(r).includes('newtunnel'));
+  r=await call('cf_tunnel_delete',{tunnel_id:'t2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
   // cf_api 逃生口 + 错误信封
   r=await call('cf_api',{path:'/zones'}); assert(text(r).includes('example.com'));
   r=await call('cf_api',{path:'/fail'}); assert.strictEqual(r.isError,true); assert(text(r).includes('1000'));
@@ -80,5 +98,5 @@ const {startMock}=require('./mock');
   r=await call('cf_logout'); assert.strictEqual(JSON.parse(text(r)).status,'logged_out');
   assert(!fs.existsSync(path.join(dataDir,'auth.json')));
   child.kill(); mock.server.close();
-  console.log('e2e ok: 54 tools, login/encrypt, dns/workers/pages/kv/r2, cf_api, batch/purge');
+  console.log('e2e ok: 71 tools, login/encrypt, dns/workers/pages/kv/r2, d1/pagerules/rulesets/queues/tunnels, batch/purge');
 })().catch(e=>{ console.error(e); process.exit(1); });
