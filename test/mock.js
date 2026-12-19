@@ -22,7 +22,7 @@ function startMock(){
       if(p==='/client/v4/accounts/acc123/workers/scripts/my-worker'&&req.method==='PUT') return send(env({id:'my-worker',modified_on:'2026-01-02'}));
       if(p==='/client/v4/accounts/acc123/workers/scripts/my-worker/secrets'&&req.method==='GET') return send(env([{name:'API_KEY',type:'secret_text'}]));
       if(p==='/client/v4/accounts/acc123/pages/projects'&&req.method==='GET') return send(env([{id:'p1',name:'site',subdomain:'site.pages.dev',domains:['example.com']}]));
-      if(p==='/client/v4/accounts/acc123/pages/projects/site'&&req.method==='GET') return send(env({id:'p1',name:'site',subdomain:'site.pages.dev',
+      if(p==='/client/v4/accounts/acc123/pages/projects/site'&&req.method==='GET') return send(env({id:'p1',name:'site',subdomain:'site.pages.dev',production_branch:'main',
         deployment_configs:{production:{compatibility_date:'2025-06-01',kv_namespaces:{KV:{namespace_id:'ns1'}},env_vars:{PLAIN:{type:'plain_text',value:'hello'},SECRET:{type:'secret_text',value:'should-not-leak'}}}}}));
       if(p==='/client/v4/accounts/acc123/storage/kv/namespaces'&&req.method==='GET') return send(env([{id:'ns1',title:'my-kv'}]));
       if(p==='/client/v4/accounts/acc123/storage/kv/namespaces/ns1/values/hello'&&req.method==='GET') return send('world',200,'text/plain');

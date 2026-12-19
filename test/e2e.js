@@ -132,6 +132,20 @@ const {startMock}=require('./mock');
   r=await call('cf_user_token_verify'); assert(text(r).includes('active'));
   // Pages Direct Upload 部署
   r=await call('cf_pages_deploy',{project_name:'site',branch:'production',files:{'index.html':'<h1>hi</h1>','assets/app.js':'console.log(1)'}}); assert(text(r).includes('dep3'));
+  // 省略 branch 时应查项目 production_branch（mock 为 main）
+  r=await call('cf_pages_deploy',{project_name:'site',files:[{path:'index.html',content:'<h1>hi</h1>'}]}); assert(text(r).includes('dep3'));
+  const depCalls=mock.calls.filter(c=>c.method==='POST'&&c.path.endsWith('/pages/projects/site/deployments'));
+  assert(depCalls[depCalls.length-1].body.includes('name="branch"')&&depCalls[depCalls.length-1].body.includes('main'),'省略 branch 应使用 production_branch=main');
+  // 路径校验：.. 段 / 反斜杠 / 空路径 / 重复路径
+  for(const bad of [[{path:'../evil.txt',content:'x'}],[{path:'a\\b.txt',content:'x'}],[{path:'',content:'x'}],[{path:'a.txt',content:'1'},{path:'/a.txt',content:'2'}]]){
+    r=await call('cf_pages_deploy',{project_name:'site',files:bad}); assert.strictEqual(r.isError,true,'非法路径应报错: '+JSON.stringify(bad));
+  }
+  // 超限：文件数 >2000
+  const many={}; for(let i=0;i<2001;i++) many['f'+i+'.txt']='x';
+  r=await call('cf_pages_deploy',{project_name:'site',files:many}); assert.strictEqual(r.isError,true); assert(text(r).includes('2000'));
+  // 超限：总大小 >100MB（直接调 handler，避免 100MB 走 RPC）
+  const deployTool=require('../lib/tools/pages').find(t=>t.name==='cf_pages_deploy');
+  await assert.rejects(()=>deployTool.handler({project_name:'site',files:{'big.bin':'x'.repeat(100*1024*1024+1)}},{}),/100MB/);
   // cf_api 逃生口 + 错误信封
   r=await call('cf_api',{path:'/zones'}); assert(text(r).includes('example.com'));
   r=await call('cf_api',{method:'POST',path:'/user/tokens',body:{name:'new'}});
