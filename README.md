@@ -159,7 +159,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_pages_project_delete` | 否 | 删除 Pages 项目（连同部署与域名，不可恢复） |
 | `cf_pages_deployment_retry` | 否 | 重试一次 Pages 部署 |
 | `cf_pages_deployment_delete` | 否 | 删除一次 Pages 部署 |
-| `cf_pages_deploy` | 否 | 直接上传静态资源部署（Direct Upload，files {路径:内容}） |
+| `cf_pages_deploy` | 否 | 直接上传静态资源部署（Direct Upload，files {路径:内容} 或 [{path,content}]；branch 省略时用项目 production_branch） |
 
 ### kv
 | 工具 | 只读 | 说明 |
