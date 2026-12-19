@@ -1,10 +1,10 @@
 # Cloudflare MCP Connector
 
-给本地 coding agent 用的 Cloudflare MCP 连接器：DNS、Workers、Pages、KV、R2、Zone 设置全套语义工具 + 任意 API v4 透传。Node.js 零第三方依赖，stdio + HTTP/SSE 双传输。
+给本地 coding agent 用的 Cloudflare MCP 连接器：102 个全域语义工具（DNS、Workers、Pages、KV、R2、D1、Page Rules、Rulesets/WAF、Queues、Tunnels、Load Balancer、SSL、Email Routing、Turnstile、账号管理）+ 任意 API v4 透传。Node.js 零第三方依赖，stdio + HTTP/SSE 双传输。
 
 ## 特性
 
-- **54 个工具**- **102 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **102 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
 - **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
 - **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
@@ -42,7 +42,9 @@ CLOUDFLARE_MCP_HTTP_TOKEN=your-fixed-token node index.js
 
 ## OAuth 说明
 
-内置 public OAuth client（PKCE，无 secret），任何 Cloudflare 用户都可授权。可用环境变量覆盖：`CLOUDFLARE_OAUTH_CLIENT_ID`（自建 client）、`CLOUDFLARE_OAUTH_SCOPES`（空格分隔的 scope id 列表，整体覆盖默认 31 个 required scope + `offline_access`）。Scope id 为点分 kebab 格式（如 `zone.read`、`dns.write`）；默认映射按官方命名规律生成，若授权页报 scope 无效，以官方 List OAuth scopes 接口（`GET /client/v4/oauth/scopes`）返回的 id 为准，用 `CLOUDFLARE_OAUTH_SCOPES` 修正。`cf_logout` 会调 revoke 端点撤销 OAuth token。
+内置 public OAuth client（PKCE，无 secret），任何 Cloudflare 用户都可授权。可用环境变量覆盖：`CLOUDFLARE_OAUTH_CLIENT_ID`（自建 client）、`CLOUDFLARE_OAUTH_SCOPES`（空格分隔的 scope id 列表，整体覆盖默认 53 个 required scope + `offline_access`，共 54 个，覆盖全部工具域）。Scope id 为点分 kebab 格式（如 `zone.read`、`dns.write`、`d1.write`）；若授权页报 scope 无效，以官方 List OAuth scopes 接口（`GET /client/v4/oauth/scopes`）返回的 id 为准，用 `CLOUDFLARE_OAUTH_SCOPES` 修正。`cf_logout` 会调 revoke 端点撤销 OAuth token。
+
+注意：Cache Rules、Billing Read、API Tokens Read 在 Cloudflare OAuth 后台无对应 scope、未注册（强行加入会报 `invalid_scope`），因此 `cf_cache_ruleset_get` 与 `cf_ruleset_update` 的 cache phase、`cf_account_subscription_get`、`cf_user_tokens_list` 在 **OAuth 登录下可能返回 403**；这几个工具用 API Token 登录（token 具备相应权限时）可用。
 
 ## 创建 API Token（备选方式，权限说明）
 
@@ -76,6 +78,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | 工具 | 只读 | 说明 |
 |---|---|---|
 | `cf_api` | 否 | 通用逃生口：调用任意 Cloudflare API v4 路径（host 锁定 api.cloudflare.com） |
+| `cf_graphql` | 否 | GraphQL Analytics（保守标非只读，Lockdown/只读模式下不可用） |
 
 ### accounts
 | 工具 | 只读 | 说明 |
@@ -188,7 +191,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | 工具 | 只读 | 说明 |
 |---|---|---|
 | `cf_tunnels_list` | 是 | 列出 Cloudflare Tunnel |
-| `cf_tunnel_create` | 否 | 创建 Tunnel（返回 token） |
+| `cf_tunnel_create` | 否 | 创建 Tunnel（返回 token 明文，供配置 cloudflared；脱敏白名单放行） |
 | `cf_tunnel_delete` | 否 | 删除 Tunnel |
 
 ### loadbalancers
@@ -216,14 +219,9 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | 工具 | 只读 | 说明 |
 |---|---|---|
 | `cf_turnstile_widgets_list` | 是 | 列出 Turnstile 小部件 |
-| `cf_turnstile_widget_get` | 是 | 查看 Turnstile 小部件详情 |
-| `cf_turnstile_widget_create` | 否 | 创建 Turnstile 小部件 |
+| `cf_turnstile_widget_get` | 是 | 查看 Turnstile 小部件详情（含 secret 明文；Lockdown 下不暴露） |
+| `cf_turnstile_widget_create` | 否 | 创建 Turnstile 小部件（返回 secret 明文） |
 | `cf_turnstile_widget_delete` | 否 | 删除 Turnstile 小部件 |
-
-### graphql
-| 工具 | 只读 | 说明 |
-|---|---|---|
-| `cf_graphql` | 否 | Cloudflare GraphQL Analytics（POST /graphql，body {query,variables}） |
 
 ### worker-cron
 | 工具 | 只读 | 说明 |
@@ -248,7 +246,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_account_subscription_get` | 是 | 查看账号订阅 |
 | `cf_account_audit_logs_list` | 是 | 列出审计日志 |
 | `cf_user_tokens_list` | 是 | 列出用户 API Token |
-| `cf_user_token_verify` | 是 | 验证当前 Token |
+| `cf_user_token_verify` | 是 | 验证当前 API Token（仅 API Token 登录适用；OAuth 用 cf_status verify） |
 
 ## 配置参考
 
@@ -257,10 +255,10 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `CLOUDFLARE_API_TOKEN` | API Token（优先于本地加密存储） |
 | `CLOUDFLARE_ACCOUNT_ID` | 默认账号 ID |
 | `CLOUDFLARE_CONNECTOR_DIR` | 数据目录（默认 `~/.codearts/mcp/cloudflare-connector`） |
-| `CLOUDFLARE_TOOLSETS` | 只启用这些工具集（context/accounts/zones/dns/workers/pages/kv/r2/core）（context/accounts/zones/dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/core） |
+| `CLOUDFLARE_TOOLSETS` | 只启用这些工具集（context/accounts/zones/dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/core） |
 | `CLOUDFLARE_EXCLUDE_TOOLS` | 排除指定工具名 |
 | `CLOUDFLARE_READ_ONLY` | 只读模式：只暴露只读工具 |
-| `CLOUDFLARE_LOCKDOWN` | Lockdown：同只读，且 cf_api 仅 GET（cf_api 本身不暴露） |
+| `CLOUDFLARE_LOCKDOWN` | Lockdown：只暴露只读工具（减去返回 secret 的 cf_turnstile_widget_get），cf_api/cf_graphql 不暴露 |
 | `CLOUDFLARE_MCP_TRANSPORT` | `stdio`（默认）/ `http` / `both` |
 | `CLOUDFLARE_MCP_HTTP_HOST` / `_PORT` / `_TOKEN` | HTTP 绑定与访问令牌（默认 127.0.0.1:8789） |
 
@@ -269,7 +267,8 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 - Token 以 AES-256-GCM 加密存 `auth.json`（0600），密钥由 scrypt(主机名|用户名, 随机盐) 派生。**这是防随手翻看，不是防数据目录整体泄露**——拿到整个数据目录的人能解密。要更强保护请用环境变量注入并配合系统钥匙串，或给 Token 设最小权限 + IP 白名单 + 有效期。
 - Token 只发往 `api.cloudflare.com`；`cf_api` 路径做白名单校验（禁绝对 URL/`..`/协议），无法把凭证带去别的 host；重定向拒绝跟随。
 - HTTP 模式强制 Bearer token（timingSafeEqual），回环绑定时校验 Host 防 DNS rebinding，Origin 仅回环，CORS 不全开。
-- `cf_worker_secrets_list` 只返回名字；Pages secret 环境变量不回显；所有工具输出递归脱敏 token/secret/password 字段。
+- `cf_worker_secrets_list` 只返回名字；Pages secret 环境变量不回显；工具输出默认递归脱敏 token/secret/password 等字段。两个例外（脱敏白名单，仅顶层字段放行、嵌套同名字段仍脱敏）：`cf_tunnel_create` 返回的 `token` 与 `cf_turnstile_widget_get/create` 返回的 `secret` 是用户配置 cloudflared / 网站验证必须拿到的凭证，明文返回——请勿把含这些值的对话外泄。`cf_api` 调用 tokens 路径（如创建 API token）时，返回的 `result.value` 明文会被脱敏；其他路径的 `value`（KV 值、DNS/Zone 设置值等普通数据）不脱敏，以免误伤。
+- Lockdown 定位是防提示注入驱动**写**操作：它仍暴露只读工具，其中含敏感只读信息，如 `cf_account_members_list`（成员邮箱与角色）、`cf_account_audit_logs_list`（审计日志）、`cf_dns_export`（整区 DNS 导出）、`cf_user_tokens_list`（token 元信息）。唯一被 Lockdown 额外排除的只读工具是返回 secret 明文的 `cf_turnstile_widget_get`（暴露层与调用层都拦）；`cf_graphql` 因保守标为非只读，Lockdown/只读模式下不可用。若连敏感只读信息也不想暴露，请再配合 `CLOUDFLARE_EXCLUDE_TOOLS` 排除上述工具。
 - 删除类工具标 `destructiveHint`；agent 应在执行前与用户确认目标。`cf_worker_deploy` 覆盖现有脚本，未传 bindings 时按空绑定部署，可能清掉原绑定——改现有 Worker 前先确认绑定（`keep_bindings` 可保留指定类型）。
 
 ## 开发与测试

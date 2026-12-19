@@ -2,7 +2,7 @@
   "name": "cloudflare-mcp-connector",
   "version": "1.0.0",
   "license": "MIT",
-  "description": "Cloudflare MCP connector: stdio + HTTP/SSE, OAuth (PKCE) / API-token login with encrypted local storage, DNS/Workers/Pages/KV/R2 tools, toolsets, read-only & lockdown modes, full Cloudflare API v4 passthrough.",
+  "description": "Cloudflare MCP connector (102 tools): stdio + HTTP/SSE, OAuth (PKCE) / API-token login with encrypted local storage, full-domain tools (DNS/Workers/Pages/KV/R2/D1/Queues/Tunnels/Load Balancer/Email Routing/Turnstile/account admin), toolsets, read-only & lockdown modes, full Cloudflare API v4 passthrough.",
   "main": "index.js",
   "bin": {
     "cloudflare-mcp-connector": "index.js"

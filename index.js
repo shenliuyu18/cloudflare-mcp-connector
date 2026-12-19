@@ -3,7 +3,7 @@
 /**
  * Cloudflare MCP 连接器（stdio + Streamable HTTP/SSE）
  * - OAuth 授权登录（PKCE，推荐）/ API Token 登录，AES-256-GCM 加密保存；环境变量 CLOUDFLARE_API_TOKEN 优先
- * - DNS / Workers / Pages / KV / R2 语义工具 + cf_api 万能透传
+ * - 102 个全域语义工具（DNS/Workers/Pages/KV/R2/D1/Queues/Tunnels/LB/Email Routing/Turnstile 等）+ cf_api 万能透传
  * - 工具集过滤、只读模式、Lockdown、工具四注解、结构化输出
  * - 传输：默认 stdio；CLOUDFLARE_MCP_TRANSPORT=http|both 或 CLOUDFLARE_MCP_HTTP_PORT 启用 HTTP
  */
@@ -53,7 +53,7 @@ async function dispatch(msg){
           serverInfo:{name:SERVER_NAME,version:SERVER_VERSION,title:'Cloudflare'},
           instructions:`Cloudflare 已接入（已加载 ${tools.length} 个工具${notes.length?`；${notes.join('，')}`:''}）。`+
             '登录：cf_login_oauth 浏览器授权（推荐，免配置）；备选 cf_login_token 传入 API Token 或环境变量 CLOUDFLARE_API_TOKEN。凭证加密存本地。'+
-            '覆盖 DNS/Workers/Pages/KV/R2 与 Zone 设置；cf_api 可调用任意 API v4 路径。'+
+            '覆盖 DNS/Workers/Pages/KV/R2/D1/Queues/Tunnels/Load Balancer/Email Routing/Turnstile 等全域；cf_api 可调用任意 API v4 路径。'+
             '删除类操作不可恢复，执行前请与用户确认目标。'});
       }
       case 'notifications/initialized': case 'initialized': return null;
@@ -66,15 +66,19 @@ async function dispatch(msg){
         const tool=toolByName.get(name);
         if(!tool){
           const known=tools.getTool(name);
+          if(known&&isLockdown()&&known.lockdownExclude)
+            return rpcOk(id,{content:[{type:'text',text:`错误：Lockdown 模式下禁止调用 ${name}（返回 secret）`}],isError:true});
           if(known) return rpcError(id,-32602,`工具 ${name} 已被配置禁用（只读/Lockdown 或工具集过滤），其 toolset 为 ${known.toolset}`);
           return rpcError(id,-32602,`未知工具：${name}`);
         }
         // 调用层只读拦截（双保险：即使工具被暴露，写操作也挡下）
+        if(isLockdown()&&tool.lockdownExclude)
+          return rpcOk(id,{content:[{type:'text',text:`错误：Lockdown 模式下禁止调用 ${name}（返回 secret）`}],isError:true});
         if(isReadOnly()&&!tool.readOnly&&name!=='cf_api')
           return rpcOk(id,{content:[{type:'text',text:'错误：只读/Lockdown 模式下禁止写操作'}],isError:true});
         const ctx=createContext();
         try{
-          const value=redact(await tool.handler(args,ctx));
+          const value=redact(await tool.handler(args,ctx),{revealSecret:tool.revealSecret});
           const result={content:[{type:'text',text:toText(value)}],isError:false};
           if(STRUCTURED_CONTENT&&value&&typeof value==='object'){
             const structured=Array.isArray(value)?{items:value}:value;
