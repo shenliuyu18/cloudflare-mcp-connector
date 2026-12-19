@@ -1,6 +1,6 @@
 # Cloudflare MCP Connector
 
-给本地 coding agent 用的 Cloudflare MCP 连接器：102 个全域语义工具（DNS、Workers、Pages、KV、R2、D1、Page Rules、Rulesets/WAF、Queues、Tunnels、Load Balancer、SSL、Email Routing、Turnstile、账号管理）+ 任意 API v4 透传。Node.js 零第三方依赖，stdio + HTTP/SSE 双传输。
+给本地 coding agent 用的 Cloudflare MCP 连接器：103 个全域语义工具（DNS、Workers、Pages、KV、R2、D1、Page Rules、Rulesets/WAF、Queues、Tunnels、Load Balancer、SSL、Email Routing、Turnstile、账号管理）+ 任意 API v4 透传。Node.js 零第三方依赖，stdio + HTTP/SSE 双传输。
 
 ## 特性
 
@@ -286,7 +286,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 ## 开发与测试
 
 ```bash
-npm test   # mock Cloudflare API，不打真实接口：e2e / http / security / lockdown
+npm test   # mock Cloudflare API，不打真实接口：e2e / oauth / http / security / lockdown
 ```
 
 ## License
