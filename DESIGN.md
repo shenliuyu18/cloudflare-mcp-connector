@@ -22,11 +22,11 @@ Node.js 零第三方依赖、stdio + HTTP/SSE 双传输、JSON-RPC MCP 协议。
 5. cf_worker_secrets_list 只返回名字；任何工具输出不回显已存 token。
 6. 请求体/响应大小上限；批量 JSON-RPC 上限 50、并发 8。
 
-## 工具（54 个，cf_ 前缀）## 工具（71 个，cf_ 前缀）
+## 工具（54 个，cf_ 前缀）## 工具（88 个，cf_ 前缀）
 context: cf_status, cf_login_oauth, cf_login_token, cf_logout
 accounts/zones: cf_list_accounts, cf_list_zones, cf_get_zone, cf_zone_settings_get, cf_zone_settings_update, cf_zone_purge_cache
 dns: cf_dns_list, cf_dns_create, cf_dns_update, cf_dns_delete, cf_dns_batch
-workers: cf_workers_list, cf_worker_get_script, cf_worker_deploy, cf_worker_delete, cf_worker_routes_list, cf_worker_route_create, cf_worker_route_delete, cf_worker_domains_list, cf_worker_secrets_list, cf_worker_secret_put, cf_worker_secret_delete
+workers: cf_workers_list, cf_worker_get_script, cf_worker_deploy, cf_worker_delete, cf_worker_routes_list, cf_worker_route_create, cf_worker_route_delete, cf_worker_domains_list, cf_worker_secrets_list, cf_worker_secret_put, cf_worker_secret_delete, cf_worker_subdomain_get, cf_worker_schedules_get, cf_worker_schedules_update
 pages: cf_pages_list, cf_pages_get, cf_pages_deployments_list, cf_pages_domains_list, cf_pages_domain_add, cf_pages_domain_delete, cf_pages_env_vars_get, cf_pages_env_vars_update, cf_pages_project_create, cf_pages_project_delete, cf_pages_deployment_retry, cf_pages_deployment_delete
 kv: cf_kv_namespaces_list, cf_kv_namespace_create, cf_kv_namespace_delete, cf_kv_keys_list, cf_kv_get, cf_kv_put, cf_kv_delete
 r2: cf_r2_buckets_list, cf_r2_bucket_create, cf_r2_bucket_delete, cf_r2_objects_list, cf_r2_object_get, cf_r2_object_put, cf_r2_object_delete, cf_r2_objects_delete
@@ -35,7 +35,11 @@ pagerules: cf_page_rules_list, cf_page_rule_create, cf_page_rule_delete
 rulesets: cf_rulesets_list, cf_ruleset_get, cf_ruleset_update
 queues: cf_queues_list, cf_queue_create, cf_queue_delete
 tunnels: cf_tunnels_list, cf_tunnel_create, cf_tunnel_delete
-core: cf_api（逃生口）
+loadbalancers: cf_pools_list, cf_load_balancers_list, cf_load_balancer_get, cf_load_balancer_create, cf_load_balancer_delete
+ssl: cf_ssl_certificate_packs_list
+emailrouting: cf_email_routing_rules_list, cf_email_routing_rule_create, cf_email_routing_rule_delete
+turnstile: cf_turnstile_widgets_list, cf_turnstile_widget_get, cf_turnstile_widget_create, cf_turnstile_widget_delete
+core: cf_api, cf_graphql（逃生口/GraphQL）
 
 ## 账号 ID 解析
 多数工具需要 account_id：参数显式传入 > config.default_account_id > 自动取 token 可见的第一个账号（缓存）。cf_login_token 验证 token 时顺带记录账号列表。

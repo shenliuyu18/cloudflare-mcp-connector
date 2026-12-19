@@ -21,7 +21,7 @@ const {startMock}=require('./mock');
   const init=await rpc('initialize',{protocolVersion:'2025-06-18'});
   assert.strictEqual(init.result.serverInfo.name,'cloudflare-mcp-connector');
   const list=await rpc('tools/list');
-  assert.strictEqual(list.result.tools.length,71,'工具总数应为 71');
+  assert.strictEqual(list.result.tools.length,88,'工具总数应为 88');
   for(const t of list.result.tools){
     for(const h of ['readOnlyHint','destructiveHint','idempotentHint','openWorldHint'])
       assert.strictEqual(typeof t.annotations[h],'boolean',`${t.name} 缺 ${h}`);
@@ -89,6 +89,24 @@ const {startMock}=require('./mock');
   r=await call('cf_tunnels_list'); assert(text(r).includes('mytunnel'));
   r=await call('cf_tunnel_create',{name:'newtunnel'}); assert(text(r).includes('newtunnel'));
   r=await call('cf_tunnel_delete',{tunnel_id:'t2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  // 第三批：LoadBalancer / SSL / EmailRouting / Turnstile / WorkersCron / GraphQL
+  r=await call('cf_pools_list'); assert(text(r).includes('my-pool'));
+  r=await call('cf_load_balancers_list',{zone_id:'zone123'}); assert(text(r).includes('lb1'));
+  r=await call('cf_load_balancer_get',{zone_id:'zone123',load_balancer_id:'lb1'}); assert(text(r).includes('lb.example.com'));
+  r=await call('cf_load_balancer_create',{zone_id:'zone123',name:'lb2.example.com',fallback_pool:'pool1',default_pools:['pool1']}); assert(text(r).includes('lb2'));
+  r=await call('cf_load_balancer_delete',{zone_id:'zone123',load_balancer_id:'lb2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_ssl_certificate_packs_list',{zone_id:'zone123'}); assert(text(r).includes('cp1'));
+  r=await call('cf_email_routing_rules_list',{zone_id:'zone123'}); assert(text(r).includes('er1'));
+  r=await call('cf_email_routing_rule_create',{zone_id:'zone123',matchers:[{type:'literal',field:'to',value:'a@x'}],actions:[{type:'forward',value:['b@y']}]}); assert(text(r).includes('er2'));
+  r=await call('cf_email_routing_rule_delete',{zone_id:'zone123',rule_id:'er2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_turnstile_widgets_list'); assert(text(r).includes('w1'));
+  r=await call('cf_turnstile_widget_get',{sitekey:'sk1'}); assert(text(r).includes('sk1'));
+  r=await call('cf_turnstile_widget_create',{name:'w2',domains:['example.com']}); assert(text(r).includes('sk2'));
+  r=await call('cf_turnstile_widget_delete',{sitekey:'sk2'}); assert.strictEqual(JSON.parse(text(r)).deleted,true);
+  r=await call('cf_worker_subdomain_get'); assert(text(r).includes('mysub'));
+  r=await call('cf_worker_schedules_get',{script_name:'my-worker'}); assert(text(r).includes('cron'));
+  r=await call('cf_worker_schedules_update',{script_name:'my-worker',schedules:[{cron:'0 * * * *'}]}); assert(text(r).includes('cron'));
+  r=await call('cf_graphql',{query:'{viewer{email}}'}); assert(text(r).includes('viewer'));
   // cf_api 逃生口 + 错误信封
   r=await call('cf_api',{path:'/zones'}); assert(text(r).includes('example.com'));
   r=await call('cf_api',{path:'/fail'}); assert.strictEqual(r.isError,true); assert(text(r).includes('1000'));
@@ -98,5 +116,5 @@ const {startMock}=require('./mock');
   r=await call('cf_logout'); assert.strictEqual(JSON.parse(text(r)).status,'logged_out');
   assert(!fs.existsSync(path.join(dataDir,'auth.json')));
   child.kill(); mock.server.close();
-  console.log('e2e ok: 71 tools, login/encrypt, dns/workers/pages/kv/r2, d1/pagerules/rulesets/queues/tunnels, batch/purge');
+  console.log('e2e ok: 88 tools across dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/graphql');
 })().catch(e=>{ console.error(e); process.exit(1); });

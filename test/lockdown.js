@@ -38,7 +38,7 @@ async function run(extraEnv){
   // 排除工具
   s=await run({CLOUDFLARE_EXCLUDE_TOOLS:'cf_api,cf_dns_delete'});
   assert(!s.names.includes('cf_api')&&!s.names.includes('cf_dns_delete'));
-  assert.strictEqual(s.names.length,69);
+  assert.strictEqual(s.names.length,86);
   s.close();
   console.log('lockdown ok: read-only exposure, toolsets, exclude');
 })().catch(e=>{ console.error(e); process.exit(1); });

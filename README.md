@@ -4,7 +4,7 @@
 
 ## 特性
 
-- **54 个工具**- **71 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
+- **54 个工具**- **88 个工具**（`cf_` 前缀），四注解（readOnly/destructive/idempotent/openWorld）齐全
 - **OAuth 授权登录（推荐，免配置）**：`cf_login_oauth` 打开浏览器授权（Authorization Code + PKCE，public client 无 secret），token 加密存本地、过期自动续期、登出自动撤销
 - **API Token 登录（备选）**：`cf_login_token` 验证后 AES-256-GCM 加密存本地，不落明文；或环境变量 `CLOUDFLARE_API_TOKEN`
 - **双传输**：stdio（默认）与 Streamable HTTP `/mcp` + Legacy SSE `/sse`；HTTP 强制 Bearer token、Host/Origin 回环白名单
@@ -191,6 +191,47 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_tunnel_create` | 否 | 创建 Tunnel（返回 token） |
 | `cf_tunnel_delete` | 否 | 删除 Tunnel |
 
+### loadbalancers
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_pools_list` | 是 | 列出 Load Balancer 池 |
+| `cf_load_balancers_list` | 是 | 列出 Zone 的 Load Balancer |
+| `cf_load_balancer_get` | 是 | 查看单个 Load Balancer |
+| `cf_load_balancer_create` | 否 | 创建 Load Balancer |
+| `cf_load_balancer_delete` | 否 | 删除 Load Balancer |
+
+### ssl
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_ssl_certificate_packs_list` | 是 | 列出 SSL/TLS 证书包 |
+
+### emailrouting
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_email_routing_rules_list` | 是 | 列出 Email Routing 规则 |
+| `cf_email_routing_rule_create` | 否 | 创建 Email Routing 规则 |
+| `cf_email_routing_rule_delete` | 否 | 删除 Email Routing 规则 |
+
+### turnstile
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_turnstile_widgets_list` | 是 | 列出 Turnstile 小部件 |
+| `cf_turnstile_widget_get` | 是 | 查看 Turnstile 小部件详情 |
+| `cf_turnstile_widget_create` | 否 | 创建 Turnstile 小部件 |
+| `cf_turnstile_widget_delete` | 否 | 删除 Turnstile 小部件 |
+
+### graphql
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_graphql` | 否 | Cloudflare GraphQL Analytics（POST /graphql，body {query,variables}） |
+
+### worker-cron
+| 工具 | 只读 | 说明 |
+|---|---|---|
+| `cf_worker_subdomain_get` | 是 | 查看 Workers 子域 |
+| `cf_worker_schedules_get` | 是 | 查看 Worker Cron 触发器 |
+| `cf_worker_schedules_update` | 否 | 更新 Worker Cron 触发器 |
+
 ## 配置参考
 
 | 环境变量 | 说明 |
@@ -198,7 +239,7 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `CLOUDFLARE_API_TOKEN` | API Token（优先于本地加密存储） |
 | `CLOUDFLARE_ACCOUNT_ID` | 默认账号 ID |
 | `CLOUDFLARE_CONNECTOR_DIR` | 数据目录（默认 `~/.codearts/mcp/cloudflare-connector`） |
-| `CLOUDFLARE_TOOLSETS` | 只启用这些工具集（context/accounts/zones/dns/workers/pages/kv/r2/core）（context/accounts/zones/dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/core） |
+| `CLOUDFLARE_TOOLSETS` | 只启用这些工具集（context/accounts/zones/dns/workers/pages/kv/r2/core）（context/accounts/zones/dns/workers/pages/kv/r2/d1/pagerules/rulesets/queues/tunnels/loadbalancers/ssl/emailrouting/turnstile/core） |
 | `CLOUDFLARE_EXCLUDE_TOOLS` | 排除指定工具名 |
 | `CLOUDFLARE_READ_ONLY` | 只读模式：只暴露只读工具 |
 | `CLOUDFLARE_LOCKDOWN` | Lockdown：同只读，且 cf_api 仅 GET（cf_api 本身不暴露） |
