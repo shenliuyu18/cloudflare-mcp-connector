@@ -95,6 +95,12 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | 工具 | 只读 | 说明 |
 |---|---|---|
 | `cf_list_accounts` | 是 | 列出当前 token 可见的 Cloudflare 账号 |
+| `cf_account_members_list` | 是 | 列出账号成员 |
+| `cf_account_roles_list` | 是 | 列出账号角色 |
+| `cf_account_subscription_get` | 是 | 查看账号订阅 |
+| `cf_account_audit_logs_list` | 是 | 列出审计日志 |
+| `cf_user_tokens_list` | 是 | 列出用户 API Token |
+| `cf_user_token_verify` | 是 | 验证当前 API Token（仅 API Token 登录适用；OAuth 用 cf_status verify） |
 
 ### zones
 | 工具 | 只读 | 说明 |
@@ -104,6 +110,8 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_zone_settings_get` | 是 | 读取 Zone 全部设置（SSL 模式、Always Use HTTPS、HSTS、最低 TLS 等） |
 | `cf_zone_settings_update` | 否 | 更新 Zone 设置 |
 | `cf_zone_purge_cache` | 否 | 清除 Zone 缓存（purge_everything，或按 files/tags/hosts/prefixes 定向） |
+| `cf_zone_create` | 否 | 创建 Zone（添加域名） |
+| `cf_zone_delete` | 否 | 删除 Zone |
 
 ### dns
 | 工具 | 只读 | 说明 |
@@ -113,6 +121,8 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_dns_update` | 否 | 更新 DNS 记录（PATCH，只传要改的字段；overwrite=true 时 PUT 全量替换） |
 | `cf_dns_delete` | 否 | 删除 DNS 记录 |
 | `cf_dns_batch` | 否 | 批量变更 DNS 记录（一次请求组合 deletes/patches/posts/puts） |
+| `cf_dns_record_get` | 是 | 查看单条 DNS 记录 |
+| `cf_dns_export` | 是 | 导出 BIND 区域文件 |
 
 ### workers
 | 工具 | 只读 | 说明 |
@@ -128,6 +138,11 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_worker_secrets_list` | 是 | 列出 Worker 的 Secret 名字（只返回名字，永不返回值） |
 | `cf_worker_secret_put` | 否 | 设置/更新 Worker Secret（值只发往 Cloudflare，不回显、不落本地） |
 | `cf_worker_secret_delete` | 否 | 删除 Worker Secret |
+| `cf_worker_subdomain_get` | 是 | 查看 Workers 子域 |
+| `cf_worker_schedules_get` | 是 | 查看 Worker Cron 触发器 |
+| `cf_worker_schedules_update` | 否 | 更新 Worker Cron 触发器 |
+| `cf_worker_subdomain_update` | 否 | 设置 Workers 子域 |
+| `cf_durable_objects_list` | 是 | 列出 Durable Objects 命名空间 |
 
 ### pages
 | 工具 | 只读 | 说明 |
@@ -191,6 +206,8 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_rulesets_list` | 是 | 列出 Zone 的 Rulesets（WAF/转换/缓存） |
 | `cf_ruleset_get` | 是 | 查看 Ruleset |
 | `cf_ruleset_update` | 否 | 更新 Ruleset 规则（整体替换） |
+| `cf_waf_entrypoint_get` | 是 | 读取 WAF 自定义规则入口规则集 |
+| `cf_cache_ruleset_get` | 是 | 读取 Cache Rules 入口规则集 |
 
 ### queues
 | 工具 | 只读 | 说明 |
@@ -234,32 +251,6 @@ Account Resources 选你的账号；Zone Resources 选 All zones 或指定域名
 | `cf_turnstile_widget_get` | 是 | 查看 Turnstile 小部件详情（含 secret 明文；Lockdown 下不暴露） |
 | `cf_turnstile_widget_create` | 否 | 创建 Turnstile 小部件（返回 secret 明文） |
 | `cf_turnstile_widget_delete` | 否 | 删除 Turnstile 小部件 |
-
-### worker-cron
-| 工具 | 只读 | 说明 |
-|---|---|---|
-| `cf_worker_subdomain_get` | 是 | 查看 Workers 子域 |
-| `cf_worker_schedules_get` | 是 | 查看 Worker Cron 触发器 |
-| `cf_worker_schedules_update` | 否 | 更新 Worker Cron 触发器 |
-
-### 运维管理（第四批）
-| 工具 | 只读 | 说明 |
-|---|---|---|
-| `cf_zone_create` | 否 | 创建 Zone（添加域名） |
-| `cf_zone_delete` | 否 | 删除 Zone |
-| `cf_dns_record_get` | 是 | 查看单条 DNS 记录 |
-| `cf_dns_export` | 是 | 导出 BIND 区域文件 |
-| `cf_waf_entrypoint_get` | 是 | 读取 WAF 自定义规则入口规则集 |
-| `cf_cache_ruleset_get` | 是 | 读取 Cache Rules 入口规则集 |
-| `cf_worker_subdomain_update` | 否 | 设置 Workers 子域 |
-| `cf_durable_objects_list` | 是 | 列出 Durable Objects 命名空间 |
-| `cf_account_members_list` | 是 | 列出账号成员 |
-| `cf_account_roles_list` | 是 | 列出账号角色 |
-| `cf_account_subscription_get` | 是 | 查看账号订阅 |
-| `cf_account_audit_logs_list` | 是 | 列出审计日志 |
-| `cf_user_tokens_list` | 是 | 列出用户 API Token |
-| `cf_user_token_verify` | 是 | 验证当前 API Token（仅 API Token 登录适用；OAuth 用 cf_status verify） |
-
 ## 配置参考
 
 | 环境变量 | 说明 |
