@@ -409,4 +409,4 @@ DESIGN.md           设计说明
 
 ## 许可证
 
-MIT
+[MIT](LICENSE)
