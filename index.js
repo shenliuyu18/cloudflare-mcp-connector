@@ -3,7 +3,7 @@
 /**
  * Cloudflare MCP 连接器（stdio + Streamable HTTP/SSE）
  * - OAuth 授权登录（PKCE，推荐）/ API Token 登录，AES-256-GCM 加密保存；环境变量 CLOUDFLARE_API_TOKEN 优先
- * - 102 个全域语义工具（DNS/Workers/Pages/KV/R2/D1/Queues/Tunnels/LB/Email Routing/Turnstile 等）+ cf_api 万能透传
+ * - 103 个全域语义工具（DNS/Workers/Pages/KV/R2/D1/Queues/Tunnels/LB/Email Routing/Turnstile 等）+ cf_api 万能透传
  * - 工具集过滤、只读模式、Lockdown、工具四注解、结构化输出
  * - 传输：默认 stdio；CLOUDFLARE_MCP_TRANSPORT=http|both 或 CLOUDFLARE_MCP_HTTP_PORT 启用 HTTP
  */
